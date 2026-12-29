@@ -59,12 +59,23 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+function resolveJoinBaseUrl(req) {
+  const host = req.hostname || '';
+  const isPrivateOrLocal =
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    /^192\.168\./.test(host) ||
+    /^10\./.test(host) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(host);
+  if (isPrivateOrLocal) {
+    return `http://${getLocalLanIp()}:${PORT}`;
+  }
+  return `https://${req.get('host')}`;
+}
+
 app.get('/api/meta', (req, res) => {
   const lanIp = getLocalLanIp();
-  const isLocalHost = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
-  const joinBaseUrl = isLocalHost
-    ? `http://${lanIp}:${PORT}`
-    : `${req.protocol}://${req.get('host')}`;
+  const joinBaseUrl = resolveJoinBaseUrl(req);
   res.json({
     avatars: AVATAR_EMOJIS,
     housiePrizes: PRIZE_DEFINITIONS,
@@ -90,10 +101,7 @@ app.get('/api/qr/:code', async (req, res) => {
   try {
     const code = String(req.params.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
     if (!code) return res.status(400).send('Invalid code');
-    const isLocalHost = req.hostname === 'localhost' || req.hostname === '127.0.0.1';
-    const baseUrl = isLocalHost
-      ? `http://${getLocalLanIp()}:${PORT}`
-      : `${req.protocol}://${req.get('host')}`;
+    const baseUrl = resolveJoinBaseUrl(req);
     const joinUrl = `${baseUrl}/?room=${code}`;
     const svg = await QRCode.toString(joinUrl, {
       type: 'svg',
