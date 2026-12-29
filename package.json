@@ -1,0 +1,23 @@
+{
+  "name": "utsav-family-games-hub",
+  "version": "1.0.0",
+  "description": "Zero-lag real-time multiplayer family games hub for 30-40+ players featuring Housie Royale (Tambola) and Trivia Royale.",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "compression": "^1.8.0",
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}

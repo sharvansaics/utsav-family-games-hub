@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0d1f" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <title>Utsav Hub — Family Games Arena</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Ambient Bokeh & Confetti Canvases -->
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+  <canvas id="confettiCanvas" aria-hidden="true"></canvas>
+
+  <!-- Floating Reactions Layer -->
+  <div id="reactionsLayer" aria-hidden="true"></div>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <button id="brandBtn" class="brand" type="button" title="Return to Hub">
+      <span class="brand-orb">✦</span>
+      <span class="brand-text">
+        <strong>Utsav Hub</strong>
+        <small>Family Games Arena</small>
+      </span>
+    </button>
+
+    <div class="topbar-center" id="roomBadge" hidden>
+      <span class="pill-code" id="headerRoomCode">------</span>
+      <button id="openQrBtn" class="icon-chip" type="button" title="Show Join QR Code">
+        📷 <span class="hide-sm">QR</span>
+      </button>
+      <button id="copyInviteBtn" class="icon-chip" type="button" title="Copy invite link">
+        📋 <span class="hide-sm">Invite</span>
+      </button>
+      <span class="pill-count" id="headerPlayerCount">1/40</span>
+      <span class="pill-ping" id="headerPing" title="Live server latency">🟢 --ms</span>
+    </div>
+
+    <div class="topbar-actions">
+      <button id="tvModeBtn" class="icon-btn" type="button" title="Toggle Big TV Mode" hidden>📺</button>
+      <button id="soundToggleBtn" class="icon-btn" type="button" title="Toggle Sound">🔊</button>
+      <button id="leaveRoomBtn" class="btn-ghost-sm" type="button" hidden>Leave</button>
+    </div>
+  </header>
+
+  <!-- Winner Spotlight Overlay -->
+  <div id="winnerSpotlight" class="winner-spotlight" hidden aria-live="assertive">
+    <div class="ws-card">
+      <div class="ws-icon" id="wsIcon">👑</div>
+      <div class="ws-label" id="wsLabel">FULL HOUSE!</div>
+      <div class="ws-player" id="wsPlayer">🎉 Grandma</div>
+      <div class="ws-pts" id="wsPts">+1000 pts</div>
+    </div>
+  </div>
+
+  <!-- Host Shoutout Banner -->
+  <div id="announceBanner" class="announce-banner" hidden>
+    <span class="ann-icon">📣</span>
+    <span id="announceText"></span>
+  </div>
+
+  <!-- QR Join Modal -->
+  <div id="qrModal" class="modal-backdrop" hidden>
+    <div class="modal-card glass-card">
+      <button id="closeQrModalBtn" class="modal-close" type="button" aria-label="Close QR Modal">✕</button>
+      <span class="eyebrow">SCAN TO JOIN INSTANTLY</span>
+      <h3 id="qrModalRoomName">Family Room</h3>
+      <div class="qr-frame-lg">
+        <img id="qrModalImg" alt="Room Join QR Code" />
+      </div>
+      <div class="qr-code-pill" id="qrModalCode">------</div>
+      <p class="qr-url-text" id="qrModalUrl">http://...</p>
+      <div class="qr-actions">
+        <button id="qrCopyLinkBtn" class="btn-primary-gold" type="button">📋 Copy Invite Link</button>
+        <button id="qrDownloadBtn" class="btn-ghost-md" type="button">⬇ Save QR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Main App Container -->
+  <main class="app-shell">
+
+    <!-- ==================== VIEW 1: LANDING / HUB ==================== -->
+    <section id="viewHome" class="view active">
+      <div class="hero">
+        <div class="hero-chip">✨ Built for 30–40+ Family Players • Zero Lag</div>
+        <h1>One Room. Two Epic Games.<br /><span class="gold-grad">Endless Family Joy.</span></h1>
+        <p class="hero-sub">
+          Host live game nights straight from your phone or TV. Share a 6-letter code, pop Housie numbers together, or battle in our golden Trivia Showdown.
+        </p>
+
+        <!-- Quick Profile Strip -->
+        <div class="profile-bar glass-card">
+          <div class="profile-avatar-wrap">
+            <button id="avatarPickerBtn" class="avatar-btn" type="button" title="Pick your avatar">🦁</button>
+          </div>
+          <div class="profile-input-wrap">
+            <label for="playerNameInput">Your Display Name</label>
+            <input id="playerNameInput" type="text" maxlength="20" placeholder="Enter your name (e.g. Grandma, Raj)" autocomplete="nickname" />
+          </div>
+          <button id="openJoinQuickBtn" class="btn-join-quick" type="button">
+            Join with Code →
+          </button>
+        </div>
+
+        <!-- Avatar Popover -->
+        <div id="avatarPopover" class="avatar-popover glass-card" hidden></div>
+
+        <!-- Live Server Status Strip -->
+        <div class="live-status-row">
+          <span class="status-chip"><span class="dot-live"></span> Live Server</span>
+          <span class="status-chip" id="homeRoomsChip">🏠 0 Active Rooms</span>
+          <span class="status-chip">📚 108 Trivia Questions</span>
+          <span class="status-chip">📷 Instant QR Join</span>
+          <span class="status-chip">📺 TV Mode Ready</span>
+        </div>
+      </div>
+
+      <!-- The 2 Featured Games -->
+      <div class="games-grid">
+        <article class="game-card housie-card glass-card">
+          <div class="game-card-glow"></div>
+          <div class="game-badge">CLASSIC CROWD FAVORITE</div>
+          <div class="game-visual">
+            <div class="mini-ball b1">07</div>
+            <div class="mini-ball b2">42</div>
+            <div class="mini-ball b3">88</div>
+          </div>
+          <h2>Housie Royale</h2>
+          <p class="game-desc">
+            Authentic 90-ball Tambola with a glowing caller drum, voice announcements, 1–3 tickets per player, auto-verified claims for <strong>Early 5, Lines, Diagonal, Corners &amp; Full House</strong>, and instant point leaderboards.
+          </p>
+          <div class="card-preview-strip" aria-hidden="true">
+            <div class="mini-ticket-grid">
+              <div class="mt-c p">7</div><div class="mt-c"></div><div class="mt-c n">24</div><div class="mt-c"></div><div class="mt-c p">42</div><div class="mt-c"></div><div class="mt-c s">63</div><div class="mt-c"></div><div class="mt-c n">88</div>
+              <div class="mt-c"></div><div class="mt-c n">15</div><div class="mt-c"></div><div class="mt-c p">31</div><div class="mt-c"></div><div class="mt-c p">55</div><div class="mt-c"></div><div class="mt-c n">72</div><div class="mt-c s">90</div>
+            </div>
+          </div>
+          <ul class="game-perks">
+            <li>🎯 Pop numbers with juicy ripple effects</li>
+            <li>✨ Smart Diagonal &amp; Line claim alerts</li>
+            <li>👑 1st &amp; 2nd Full House support</li>
+          </ul>
+          <button class="btn-primary-gold" type="button" data-host-game="housie">
+            Host Housie Room
+          </button>
+        </article>
+
+        <article class="game-card trivia-card glass-card">
+          <div class="game-card-glow"></div>
+          <div class="game-badge purple">LIVE TV GAME SHOW</div>
+          <div class="game-visual">
+            <div class="mini-trophy">🏆</div>
+            <div class="mini-streak">🔥 3x</div>
+          </div>
+          <h2>Trivia Royale</h2>
+          <p class="game-desc">
+            High-energy family quiz showdown for ages 8 to 80! Race the live countdown across 6 curated categories, build hot streak multipliers, watch live vote bar charts, and celebrate on the championship podium.
+          </p>
+          <div class="card-preview-strip" aria-hidden="true">
+            <div class="mini-quiz-bars">
+              <div class="mq-bar b0">▲ 18%</div>
+              <div class="mq-bar b1">◆ 62% ✓</div>
+              <div class="mq-bar b2">● 9%</div>
+              <div class="mq-bar b3">■ 11%</div>
+            </div>
+          </div>
+          <ul class="game-perks">
+            <li>⚡ Speed bonus + streak multipliers</li>
+            <li>📊 Live animated crowd answer charts</li>
+            <li>🥇 Grand Finale top-3 podium</li>
+          </ul>
+          <button class="btn-primary-emerald" type="button" data-host-game="trivia">
+            Host Trivia Room
+          </button>
+        </article>
+      </div>
+
+      <!-- Join Existing Room Strip -->
+      <div id="joinCard" class="join-panel glass-card">
+        <div>
+          <h3>Have a Room Code?</h3>
+          <p>Jump straight into your family's live game room.</p>
+        </div>
+        <form id="joinForm" class="join-form">
+          <input id="joinCodeInput" type="text" maxlength="6" placeholder="ROOM CODE" class="code-input" autocomplete="off" />
+          <input id="joinPasscodeInput" type="password" maxlength="16" placeholder="Passcode (if any)" class="pass-input" />
+          <button type="submit" class="btn-primary-gold">Enter Room</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: CREATE ROOM (RULES & LIMITS) ==================== -->
+    <section id="viewCreate" class="view">
+      <div class="panel-header">
+        <button id="backFromCreateBtn" class="btn-ghost-sm" type="button">← Back to Hub</button>
+        <div>
+          <span class="eyebrow" id="createGameEyebrow">CREATE ROOM</span>
+          <h2 id="createGameTitle">Host Housie Royale</h2>
+        </div>
+      </div>
+
+      <form id="createRoomForm" class="create-grid">
+        <!-- General Room Limits -->
+        <div class="glass-card form-card">
+          <h3>🏛️ Room Limits &amp; Access Rules</h3>
+
+          <div class="field">
+            <label for="roomNameInput">Room Name</label>
+            <input id="roomNameInput" type="text" maxlength="36" placeholder="Sunday Family Night" />
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="maxPlayersInput">Player Limit <span class="val-chip" id="maxPlayersVal">40</span></label>
+              <input id="maxPlayersInput" type="range" min="2" max="60" value="40" />
+              <div class="range-hints"><span>2</span><span>30</span><span>40</span><span>60 max</span></div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="roomPasscodeInput">Optional Passcode <small>(leave blank for open code entry)</small></label>
+            <input id="roomPasscodeInput" type="password" maxlength="16" placeholder="Secret family PIN or word" />
+          </div>
+
+          <label class="toggle-row">
+            <span>
+              <strong>Allow Late Join</strong>
+              <small>Let family members enter after the game starts</small>
+            </span>
+            <input id="allowLateJoinInput" type="checkbox" checked />
+            <span class="toggle-ui"></span>
+          </label>
+        </div>
+
+        <!-- Housie Specific Rules -->
+        <div id="housieRulesCard" class="glass-card form-card">
+          <h3>🎱 Housie Royale Rules</h3>
+
+          <div class="field-row two-col">
+            <div class="field">
+              <label for="ticketsPerPlayerSelect">Tickets per Player</label>
+              <select id="ticketsPerPlayerSelect">
+                <option value="1">1 Ticket</option>
+                <option value="2" selected>2 Tickets (Best)</option>
+                <option value="3">3 Tickets (Pro)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="autoCallSelect">Auto-Call Speed</label>
+              <select id="autoCallSelect">
+                <option value="0" selected>Manual (Host Picks)</option>
+                <option value="4">Fast (4 sec)</option>
+                <option value="6">Balanced (6 sec)</option>
+                <option value="8">Relaxed (8 sec)</option>
+                <option value="12">Grandma Mode (12 sec)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="bogeyPenaltySelect">False Claim (Bogey) Penalty</label>
+            <select id="bogeyPenaltySelect">
+              <option value="0" selected>No Penalty (Friendly)</option>
+              <option value="50">-50 pts</option>
+              <option value="100">-100 pts</option>
+            </select>
+          </div>
+
+          <label class="toggle-row">
+            <span>
+              <strong>Allow Auto-Pop Helper</strong>
+              <small>Players can toggle automatic popping if they prefer</small>
+            </span>
+            <input id="allowAutoDaubInput" type="checkbox" checked />
+            <span class="toggle-ui"></span>
+          </label>
+
+          <div class="field">
+            <label>Active Prizes &amp; Points</label>
+            <div id="prizeConfigGrid" class="prize-config-grid"></div>
+          </div>
+        </div>
+
+        <!-- Trivia Specific Rules -->
+        <div id="triviaRulesCard" class="glass-card form-card" hidden>
+          <h3>🏆 Trivia Royale Rules</h3>
+
+          <div class="field">
+            <label for="triviaCategorySelect">Category</label>
+            <select id="triviaCategorySelect"></select>
+          </div>
+
+          <div class="field-row two-col">
+            <div class="field">
+              <label for="triviaCountSelect">Questions</label>
+              <select id="triviaCountSelect">
+                <option value="5">5 Questions (Quick)</option>
+                <option value="10" selected>10 Questions (Classic)</option>
+                <option value="12">12 Questions</option>
+                <option value="15">15 Questions (Mixed)</option>
+                <option value="20">20 Questions (Mega)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="triviaTimerSelect">Timer per Question</label>
+              <select id="triviaTimerSelect">
+                <option value="10">10 seconds (Blitz)</option>
+                <option value="15" selected>15 seconds (Classic)</option>
+                <option value="20">20 seconds (Chill)</option>
+                <option value="30">30 seconds (Family)</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="toggle-row">
+            <span>
+              <strong>Streak Multiplier Bonus</strong>
+              <small>Hot streaks boost points up to 2× multiplier</small>
+            </span>
+            <input id="triviaStreakInput" type="checkbox" checked />
+            <span class="toggle-ui"></span>
+          </label>
+        </div>
+
+        <div class="create-submit-bar">
+          <button type="submit" class="btn-primary-gold btn-xl">
+            ✨ Create Room &amp; Open Lobby
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== VIEW 3: WAITING LOBBY ==================== -->
+    <section id="viewLobby" class="view">
+      <div class="lobby-grid">
+        <div class="glass-card lobby-hero">
+          <div class="lobby-game-tag" id="lobbyGameTag">HOUSIE ROYALE</div>
+          <h2 id="lobbyRoomName">Sunday Family Night</h2>
+          <div class="room-code-display lobby-join-flex">
+            <div class="lobby-qr-box">
+              <div class="qr-frame-sm" id="lobbyQrClick" title="Click to enlarge QR code">
+                <img id="lobbyQrImg" alt="Scan to join room" />
+              </div>
+              <small>Scan with phone camera</small>
+            </div>
+            <div class="lobby-code-col">
+              <span class="code-label">Share This Room Code</span>
+              <div class="code-box" id="lobbyRoomCode">ABCDEF</div>
+              <div class="code-actions">
+                <button id="lobbyCopyCodeBtn" class="btn-ghost-sm" type="button">Copy Code</button>
+                <button id="lobbyCopyLinkBtn" class="btn-ghost-sm" type="button">Copy Link</button>
+                <button id="lobbyShowQrBtn" class="btn-ghost-sm" type="button">📷 Big QR</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lobby-rules-summary" id="lobbyRulesSummary"></div>
+
+          <div id="hostLobbyControls" class="host-lobby-controls" hidden>
+            <button id="lockRoomBtn" class="btn-ghost-md" type="button">🔓 Room Open</button>
+            <button id="startGameBtn" class="btn-primary-gold btn-xl" type="button">🚀 Start Game Now</button>
+          </div>
+
+          <div id="guestLobbyWait" class="guest-wait" hidden>
+            <div class="pulse-dot"></div>
+            <span>Waiting for the host to start the game...</span>
+          </div>
+        </div>
+
+        <div class="glass-card lobby-players-card">
+          <div class="card-head">
+            <h3>Players in Room</h3>
+            <span class="count-pill" id="lobbyPlayerCount">1 / 40</span>
+          </div>
+          <div id="lobbyPlayersGrid" class="players-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: HOUSIE ROYALE ARENA ==================== -->
+    <section id="viewHousie" class="view">
+      <!-- Top Arena Bar: Caller Orb + Latest Strip + Host Controls -->
+      <div class="housie-stage glass-card">
+        <div class="caller-area">
+          <div class="caller-orb-wrap">
+            <div class="caller-orb" id="callerOrb">
+              <span id="callerOrbNumber">--</span>
+            </div>
+            <div class="caller-meta">
+              <div class="caller-nickname" id="callerNickname">Ready to draw!</div>
+              <div class="caller-progress">
+                <span id="calledCountText">0 / 90 called</span>
+                <span id="remainingCountText">90 left</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="recent-balls" id="recentBalls"></div>
+        </div>
+
+        <div class="housie-controls-right">
+          <div id="housieHostBar" class="host-bar" hidden>
+            <button id="drawNextBtn" class="btn-primary-gold btn-lg" type="button">
+              🎱 Pick Next Number
+            </button>
+            <div class="auto-call-group">
+              <button id="autoCallToggleBtn" class="btn-ghost-md" type="button">▶ Auto</button>
+              <select id="autoCallSpeedLive" aria-label="Auto call speed">
+                <option value="4">4s</option>
+                <option value="6" selected>6s</option>
+                <option value="8">8s</option>
+                <option value="12">12s</option>
+              </select>
+            </div>
+            <button id="voiceToggleBtn" class="icon-btn" type="button" title="Toggle Voice Caller">🗣️</button>
+          </div>
+
+          <div class="player-utility-bar">
+            <div class="theme-pills" id="ticketThemePills" title="Choose Ticket Theme">
+              <button type="button" class="theme-dot t-classic active" data-theme="classic" aria-label="Ivory Gold theme"></button>
+              <button type="button" class="theme-dot t-emerald" data-theme="emerald" aria-label="Royal Emerald theme"></button>
+              <button type="button" class="theme-dot t-midnight" data-theme="midnight" aria-label="Midnight Neon theme"></button>
+              <button type="button" class="theme-dot t-rose" data-theme="rose" aria-label="Rose Velvet theme"></button>
+            </div>
+            <button id="autoDaubToggleBtn" class="btn-ghost-sm" type="button">Auto-Pop: Off</button>
+            <button id="diagHintToggleBtn" class="btn-ghost-sm" type="button">★ Patterns</button>
+            <button id="printTicketsBtn" class="btn-ghost-sm" type="button">🖨 Print</button>
+            <button id="announcePromptBtn" class="btn-ghost-sm" type="button" hidden>📣 Shoutout</button>
+            <button id="toggleBoardBtn" class="btn-ghost-sm" type="button">📋 1–90</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prize Claim Strip -->
+      <div class="prizes-strip" id="housiePrizesStrip"></div>
+
+      <!-- Main Housie Workspace -->
+      <div class="housie-workspace">
+        <!-- Player Tickets Column -->
+        <div class="tickets-column">
+          <div class="section-label-row">
+            <h3>Your Tickets</h3>
+            <span class="hint-text">Tap called numbers to pop them • ★ marks Diagonal cells</span>
+          </div>
+          <div id="ticketsContainer" class="tickets-container"></div>
+
+          <!-- Collapsible 1-90 Calling Board -->
+          <div id="callingBoardCard" class="glass-card board-card">
+            <div class="card-head">
+              <h3>Master 1–90 Board</h3>
+              <span class="count-pill" id="boardCalledBadge">0 called</span>
+            </div>
+            <div id="housieBoard" class="housie-board"></div>
+            <div id="housieHistoryRibbon" class="history-ribbon"></div>
+          </div>
+        </div>
+
+        <!-- Side Leaderboard & Claims Feed -->
+        <aside class="housie-sidebar">
+          <div class="glass-card sidebar-card">
+            <div class="card-head">
+              <h3>🏆 Live Standings</h3>
+              <span class="count-pill" id="housiePlayerCount">1</span>
+            </div>
+            <div id="housieLeaderboard" class="leaderboard-list"></div>
+          </div>
+
+          <div class="glass-card sidebar-card">
+            <div class="card-head">
+              <h3>🎊 Claim History</h3>
+            </div>
+            <div id="housieClaimsFeed" class="claims-feed">
+              <div class="empty-note">No prizes claimed yet. Pop fast!</div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: TRIVIA ROYALE ARENA ==================== -->
+    <section id="viewTrivia" class="view">
+      <div class="trivia-layout">
+        <div class="trivia-stage glass-card">
+          <div class="trivia-top">
+            <div class="q-badge" id="triviaQBadge">Question 1 / 10</div>
+            <div class="trivia-category-chip" id="triviaCatChip">🎲 Mixed</div>
+            <div class="trivia-timer-ring" id="triviaTimerWrap">
+              <svg class="timer-svg" viewBox="0 0 60 60" aria-hidden="true">
+                <circle class="timer-track" cx="30" cy="30" r="26"></circle>
+                <circle id="triviaTimerCircle" class="timer-progress" cx="30" cy="30" r="26"></circle>
+              </svg>
+              <span id="triviaTimerText">15</span>
+            </div>
+          </div>
+
+          <div class="trivia-timer-bar-track">
+            <div id="triviaTimerBar" class="trivia-timer-bar"></div>
+          </div>
+
+          <div class="trivia-meta-strip">
+            <span id="triviaStreakPill" class="streak-pill" hidden>🔥 2x Streak!</span>
+            <div class="answered-race-wrap">
+              <div class="answered-race-track"><div id="triviaAnsweredBar" class="answered-race-fill"></div></div>
+            </div>
+          </div>
+
+          <h2 id="triviaQuestionText" class="trivia-question">Get ready...</h2>
+
+          <div id="triviaOptionsGrid" class="trivia-options"></div>
+
+          <!-- Reveal Bar Chart -->
+          <div id="triviaRevealPanel" class="trivia-reveal" hidden>
+            <div id="triviaMyOutcome" class="my-outcome"></div>
+            <div id="triviaVoteBars" class="vote-bars"></div>
+          </div>
+
+          <!-- Footer Status & Host Controls -->
+          <div class="trivia-footer">
+            <div class="trivia-footer-left">
+              <div class="answered-pill" id="triviaAnsweredPill">0 / 1 answered</div>
+              <button id="lifeline5050Btn" class="btn-lifeline" type="button" title="Remove 2 wrong options (once per game)">
+                ⚡ 50/50
+              </button>
+            </div>
+            <div id="triviaHostControls" class="host-bar" hidden>
+              <button id="triviaRevealBtn" class="btn-ghost-md" type="button">Reveal Now</button>
+              <button id="triviaNextBtn" class="btn-primary-gold" type="button" hidden>Next Question →</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="trivia-sidebar glass-card">
+          <div class="card-head">
+            <h3>🏆 Live Leaderboard</h3>
+            <span class="count-pill" id="triviaScoreBadge">0 pts</span>
+          </div>
+          <div id="triviaLeaderboard" class="leaderboard-list"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: RESULTS / PODIUM ==================== -->
+    <section id="viewResults" class="view">
+      <div class="results-card glass-card">
+        <div class="hero-chip" id="resultsSubtitle">GAME COMPLETE</div>
+        <h2 id="resultsTitle">🎉 Congratulations!</h2>
+        <div id="podiumStage" class="podium-stage"></div>
+        <div id="resultsClaimsSummary" class="results-claims" hidden></div>
+        <div class="results-rankings">
+          <h3>Full Family Leaderboard</h3>
+          <div id="resultsLeaderboard" class="leaderboard-list"></div>
+        </div>
+        <div class="results-actions">
+          <button id="downloadCertBtn" class="btn-primary-emerald" type="button">🖼️ Save Scoreboard Card</button>
+          <button id="copyWhatsAppBtn" class="btn-ghost-md" type="button">📋 Copy Results Summary</button>
+        </div>
+        <div id="resultsHostActions" class="results-actions" hidden>
+          <button id="playAgainBtn" class="btn-primary-gold btn-xl" type="button">🔄 Play Again</button>
+          <button id="returnLobbyBtn" class="btn-ghost-md" type="button">Back to Lobby</button>
+        </div>
+        <div id="resultsGuestNote" class="guest-wait" hidden>
+          <span>Waiting for host to start the next round...</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Quick Reaction Dock (shown inside rooms) -->
+  <div id="reactionDock" class="reaction-dock" hidden>
+    <button type="button" data-emoji="🎉">🎉</button>
+    <button type="button" data-emoji="🔥">🔥</button>
+    <button type="button" data-emoji="👏">👏</button>
+    <button type="button" data-emoji="😂">😂</button>
+    <button type="button" data-emoji="😱">😱</button>
+    <button type="button" data-emoji="👑">👑</button>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/sound.js"></script>
+  <script src="/effects.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
